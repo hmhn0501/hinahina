@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>障害物回避ゲーム</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: linear-gradient(#87ceeb, #ffffff);
+        font-family: sans-serif;
+        text-align: center;
+    }
+
+    #game {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+    }
+
+    #player {
+        position: absolute;
+        bottom: 50px;
+        left: 100px;
+        width: 40px;
+        height: 40px;
+        background: #ff6b6b;
+        border-radius: 10px;
+    }
+
+    .obstacle {
+        position: absolute;
+        bottom: 50px;
+        width: 30px;
+        height: 50px;
+        background: #333;
+    }
+
+    #score {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        font-size: 24px;
+        color: #333;
+    }
+
+    #gameover {
+        position: absolute;
+        top: 40%;
+        width: 100%;
+        font-size: 40px;
+        color: red;
+        display: none;
+    }
+
+    #restart {
+        position: absolute;
+        top: 55%;
+        width: 100%;
+        font-size: 20px;
+        display: none;
+        cursor: pointer;
+    }
+</style>
+</head>
+<body>
+
+<div id="game">
+    <div id="player"></div>
+    <div id="score">Score: 0</div>
+    <div id="gameover">GAME OVER</div>
+    <div id="restart">クリックでリスタート</div>
+</div>
+
+<script>
+const player = document.getElementById("player");
+const game = document.getElementById("game");
+const scoreDisplay = document.getElementById("score");
+const gameoverText = document.getElementById("gameover");
+const restartText = document.getElementById("restart");
+
+let isJumping = false;
+let velocity = 0;
+let gravity = 0.8;
+let position = 50;
+
+let obstacles = [];
+let gameOver = false;
+let score = 0;
+
+function jump() {
+    if (!isJumping) {
+        velocity = 12;
+        isJumping = true;
+    }
+}
+
+document.addEventListener("keydown", (e) => {
+    if (e.code === "Space") jump();
+});
+
+document.addEventListener("click", () => {
+    if (gameOver) restartGame();
+    else jump();
+});
+
+function createObstacle() {
+    const obstacle = document.createElement("div");
+    obstacle.classList.add("obstacle");
+    obstacle.style.left = window.innerWidth + "px";
+    game.appendChild(obstacle);
+    obstacles.push(obstacle);
+}
+
+function update() {
+    if (gameOver) return;
+
+    // プレイヤーのジャンプ
+    velocity -= gravity;
+    position += velocity;
+
+    if (position <= 50) {
+        position = 50;
+        isJumping = false;
+    }
+
+    player.style.bottom = position + "px";
+
+    // 障害物の移動
+    obstacles.forEach((obs, index) => {
+        let left = parseFloat(obs.style.left);
+        left -= 5;
+        obs.style.left = left + "px";
+
+        // 衝突判定
+        const playerRect = player.getBoundingClientRect();
+        const obsRect = obs.getBoundingClientRect();
+
+        if (
+            playerRect.right > obsRect.left &&
+            playerRect.left < obsRect.right &&
+            playerRect.bottom > obsRect.top
+        ) {
+            endGame();
+        }
+
+        // 画面外削除
+        if (left < -50) {
+            obs.remove();
+            obstacles.splice(index, 1);
+            score++;
+        }
+    });
+
+    scoreDisplay.textContent = "Score: " + score;
+
+    requestAnimationFrame(update);
+}
+
+function obstacleLoop() {
+    if (gameOver) return;
+    createObstacle();
+    setTimeout(obstacleLoop, 1500 + Math.random() * 1000);
+}
+
+function endGame() {
+    gameOver = true;
+    gameoverText.style.display = "block";
+    restartText.style.display = "block";
+}
+
+function restartGame() {
+    obstacles.forEach(o => o.remove());
+    obstacles = [];
+    score = 0;
+    position = 50;
+    velocity = 0;
+    gameOver = false;
+    gameoverText.style.display = "none";
+    restartText.style.display = "none";
+    obstacleLoop();
+    update();
+}
+
+// スタート
+obstacleLoop();
+update();
+</script>
+
+</body>
+</html>
